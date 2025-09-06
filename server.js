@@ -10,7 +10,18 @@ const PORT = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
+
+// Serve static files from public directory
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Fallback route for SPA - serve index.html for any non-API routes
+app.get('*', (req, res) => {
+  // Don't serve index.html for API routes
+  if (req.path.startsWith('/api/') || req.path === '/health') {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 // LLP Configuration
 const LLP_ADDRESS = '0x0000000000000000000000000000000000000000';
@@ -31,10 +42,21 @@ let ws = null;
 
 function connectWebSocket() {
   try {
+    console.log('🔌 Attempting to connect to WebSocket:', WEBSOCKET_URL);
     ws = new WebSocket(WEBSOCKET_URL);
     
+    // Set connection timeout
+    const connectionTimeout = setTimeout(() => {
+      if (ws && ws.readyState === WebSocket.CONNECTING) {
+        console.warn('⚠️  WebSocket connection timeout, continuing without real-time data');
+        ws.terminate();
+        volumeData.isConnected = false;
+      }
+    }, 10000); // 10 second timeout
+    
     ws.on('open', function() {
-      console.log('WebSocket connected to Lighter API');
+      clearTimeout(connectionTimeout);
+      console.log('✅ WebSocket connected to Lighter API');
       volumeData.isConnected = true;
       volumeData.lastUpdate = new Date().toISOString();
 
@@ -45,7 +67,7 @@ function connectWebSocket() {
       };
       
       ws.send(JSON.stringify(subscription));
-      console.log('Subscribed to Account All Trades for LLP account:', LLP_ACCOUNT_INDEX);
+      console.log('📡 Subscribed to Account All Trades for LLP account:', LLP_ACCOUNT_INDEX);
     });
     
     ws.on('message', function(data) {
@@ -171,9 +193,13 @@ function getTimeUntilReset() {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-// API Routes
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+// Health check endpoint for Railway
+app.get('/health', (req, res) => {
+  res.status(200).json({ 
+    status: 'OK', 
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
 });
 
 app.get('/api/volume', (req, res) => {
@@ -264,7 +290,34 @@ cron.schedule('* * * * *', function() {
 connectWebSocket();
 
 // Start server
-server.listen(PORT, () => {
-  console.log(`LLP Volume Tracker running on http://localhost:${PORT}`);
-  console.log(`WebSocket server running on ws://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 LLP Volume Tracker running on port ${PORT}`);
+  console.log(`🌐 WebSocket server running on port ${PORT}`);
+  console.log(`❤️  Health check available at /health`);
+  console.log(`📊 API endpoints: /api/volume, /api/reset, /api/test-trade`);
+  console.log(`📁 Static files served from: ${path.join(__dirname, 'public')}`);
+  console.log(`🔗 Environment: ${process.env.NODE_ENV || 'development'}`);
+});
+
+// Handle server errors
+server.on('error', (error) => {
+  console.error('Server error:', error);
+  process.exit(1);
+});
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('SIGTERM received, shutting down gracefully');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+});
+
+process.on('SIGINT', () => {
+  console.log('SIGINT received, shutting down gracefully');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
 });
