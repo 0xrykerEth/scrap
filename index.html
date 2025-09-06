@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LLP Trading Volume Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="card">
+      <div class="header">
+        <div class="pill">LLP Account <code>0x0000000000000000000000000000000000000000</code></div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="testTradeBtn" style="background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.2); color: #3b82f6; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;">Test Trade</button>
+          <button id="forceRefreshBtn" style="background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.2); color: #10b981; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;">Refresh</button>
+          <button id="resetVolumeBtn" style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.2); color: #ef4444; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;">Reset Volume</button>
+          <div class="refresh" id="refreshInfo">Ready</div>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <h1>LLP Trading Volume (24h) - NEW Trades Only</h1>
+          <div class="value" id="totalValue">$0.00</div>
+          <div class="footer">
+            <span class="pill">Trades: <strong id="posCount">0</strong></span>
+            <span class="pill">LLP: <code>0x0000000000000000000000000000000000000000</code></span>
+            <span class="badge" id="connectionStatus">Initializing...</span>
+            <span class="pill" id="volumeChangeIndicator" style="display: none;">Volume change detected!</span>
+          </div>
+        </div>
+      </div>
+      <div class="notice" id="errorNotice" hidden></div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
